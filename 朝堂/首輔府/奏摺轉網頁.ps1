@@ -1,0 +1,16 @@
+﻿# Render a memorial .md into a styled .html next to it (no AI, no tokens).
+# Usage: powershell -File 奏摺轉網頁.ps1 <path-to-YYYY-MM-DD.md> [-Open]
+param(
+  [Parameter(Mandatory = $true)][string]$MdPath,
+  [switch]$Open
+)
+$template = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot '奏摺樣板.html')
+$bytes    = [IO.File]::ReadAllBytes((Resolve-Path $MdPath))
+# Strip UTF-8 BOM if present
+if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) { $bytes = $bytes[3..($bytes.Length - 1)] }
+$date = [IO.Path]::GetFileNameWithoutExtension($MdPath)
+$html = $template.Replace('{{MD_BASE64}}', [Convert]::ToBase64String($bytes)).Replace('{{DATE}}', $date)
+$out  = [IO.Path]::ChangeExtension((Resolve-Path $MdPath).Path, '.html')
+[IO.File]::WriteAllText($out, $html, (New-Object Text.UTF8Encoding $false))
+if ($Open) { Invoke-Item $out }
+$out
