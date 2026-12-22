@@ -1,6 +1,3 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0"
-set "CLAUDE=%USERPROFILE%\.local\bin\claude.exe"
-if not exist "%CLAUDE%" set "CLAUDE=claude"
-"%CLAUDE%" "上朝"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0首輔府\朝堂.ps1" -Say 上朝

@@ -170,24 +170,20 @@
   <pre id="raw"></pre>
 </div>
 <script id="md" type="text/plain">{{MD_BASE64}}</script>
+<script id="cfg" type="text/plain">{{CONFIG_BASE64}}</script>
 <script>
 (function () {
   'use strict';
   const DATE = '{{DATE}}';
   const ASSET = '../首輔府/朝堂素材/';
-  // 排列順序由左到右；jx/jy 是玉簡在立繪上的位置（手的位置）
-  const CAST = [
-    { id: 'guoshi',     rank: '國師',   name: '林嶼箏', duty: '進修・學習',      jx: '50%', jy: '43%', jr: '-8deg',
-      scroll: '陛下，這是〈{t}〉，慢慢看，不急。', none: '陛下，臣今日沒有要奏的事。' },
-    { id: 'chengxiang', rank: '大丞相', name: '沈潮安', duty: '本業・工作任務',      jx: '50%', jy: '48%', jr: '-6deg',
-      scroll: '〈{t}〉。請陛下過目。', none: '今日無事。' },
-    { id: 'shoufu',     rank: '首輔',   name: '楚念蒔', duty: '朝會・行程・家務',      jx: '50%', jy: '47%', jr: '-8deg', center: true,
-      scroll: '陛下，〈{t}〉臣整理成卷了，請陛下過目。', none: '陛下，臣這邊沒有別的事了。' },
-    { id: 'jiangjun',   rank: '將軍',   name: '宋至舟', duty: '副業・興趣專案', jx: '50%', jy: '47%', jr: '10deg',
-      scroll: '陛下！〈{t}〉在這兒，您瞧瞧！', none: '陛下，臣今天乖乖的，沒有要奏的！' },
-    { id: 'cishi',      rank: '刺史',   name: '江遠書', duty: '產業情報・機會',     jx: '50%', jy: '42%', jr: '8deg',
-      scroll: '陛下，〈{t}〉臣都列在卷上了。', none: '陛下，臣今日沒有新消息。' }
-  ];
+  // 名冊由 首輔府/名冊.json 注入：稱呼、官職、姓名、立繪都在那裡改
+  const CFG = JSON.parse(new TextDecoder('utf-8').decode(Uint8Array.from(atob(document.getElementById('cfg').textContent.trim()), c => c.charCodeAt(0))));
+  const LORD = CFG.sovereign || '陛下', SELF = CFG.self || '臣';
+  const CAST = CFG.ministers.filter(c => c.active !== false);
+  const HOST = (CAST.find(c => c.host) || CAST[0]).id;
+  const DEADLINE = (CAST.find(c => c.deadlines) || CAST.find(c => c.host) || CAST[0]).id;
+  CAST.forEach(c => { c.center = c.id === HOST; c.key = c.key || c.rank; });
+  document.querySelector('.stamp').textContent = CFG.court || '朝堂';
   const byId = Object.fromEntries(CAST.map(c => [c.id, c]));
   const $ = s => document.querySelector(s);
 
@@ -262,8 +258,8 @@
   try { doc = parse(md); } catch (e) { doc = null; }
   if (!doc || !doc.sections.length) { const r = $('#raw'); r.textContent = md; r.style.display = 'block'; $('#intro').remove(); return; }
 
-  const who = t => /國師/.test(t) ? 'guoshi' : /將軍/.test(t) ? 'jiangjun' : /刺史/.test(t) ? 'cishi' : /丞相|截止/.test(t) ? 'chengxiang' : 'shoufu';
-  const short = t => t.replace(/^(首輔|丞相|國師|將軍|刺史)[：:]?/, '').replace(/（.*?）/g, '').trim() || t;
+  const who = t => { const m = CAST.find(c => c.id !== HOST && t.includes(c.key)); return m ? m.id : /截止/.test(t) ? DEADLINE : HOST; };
+  const short = t => { let r = t; CAST.forEach(c => { if (r.startsWith(c.key)) r = r.slice(c.key.length).replace(/^[：:]/, ''); }); return r.replace(/（.*?）/g, '').trim() || t; };
 
   // 每位大臣的台詞：一條清單 = 一句；表格 = 呈上卷軸
   const lines = Object.fromEntries(CAST.map(c => [c.id, []]));
@@ -272,12 +268,12 @@
   doc.sections.forEach(s => {
     const id = who(s.title), isOpen = /開朝/.test(s.title), isAsk = /裁示/.test(s.title), isLedger = /帳務/.test(s.title);
     const out = isOpen ? opening : lines[id];
-    if (isLedger) { out.push({ sec: s.title, html: '各府的帳，臣都記好了。', scroll: { title: s.title, html: sectionHtml(s) } }); return; }
+    if (isLedger) { out.push({ sec: s.title, html: '各府的帳，' + SELF + '都記好了。', scroll: { title: s.title, html: sectionHtml(s) } }); return; }
     s.blocks.forEach(b => {
       if (b.type === 'table') out.push({ sec: s.title, html: byId[id].scroll.replace('{t}', esc(short(s.title))), scroll: { title: s.title, html: tableHtml(b) } });
       else if (b.type === 'p') out.push({ sec: s.title, html: inline(b.text) });
       else b.items.forEach((it, k) => out.push({ sec: s.title, ask: isAsk,
-        html: (isAsk ? '<strong>請陛下裁示（' + (k + 1) + '）</strong>　' : '') + inline(it.text) + listHtml(it.children) }));
+        html: (isAsk ? '<strong>請' + LORD + '裁示（' + (k + 1) + '）</strong>　' : '') + inline(it.text) + listHtml(it.children) }));
     });
   });
   const plain = h => h.replace(/<[^>]+>/g, '');
@@ -303,9 +299,9 @@
     const el = document.createElement('button');
     el.className = 'minister' + (c.center ? ' center' : '');
     el.dataset.id = c.id;
-    el.style.setProperty('--c', 'var(--' + c.id + ')');
+    el.style.setProperty('--c', c.color || '#d9b45a');
     el.style.setProperty('--jx', c.jx); el.style.setProperty('--jy', c.jy); el.style.setProperty('--jr', c.jr);
-    el.innerHTML = '<div class="body"><img class="sprite" alt="" src="' + ASSET + c.id + '.webp"><div class="ghost"></div>' +
+    el.innerHTML = '<div class="body"><img class="sprite" alt="" src="' + ASSET + (c.img || c.id + '.webp') + '"><div class="ghost"></div>' +
       '<img class="jade" alt="" src="' + ASSET + 'jade.webp"></div>' +
       '<div class="plate"><span class="mark new">有事啟奏</span><span class="mark done">已閱</span>' +
       '<div class="rank">' + c.rank + '</div><div class="name">' + c.name + '</div><div class="duty">' + c.duty + '</div></div>';
@@ -316,12 +312,12 @@
     el.addEventListener('click', ev => { ev.stopPropagation(); if (!document.body.classList.contains('talking')) speak(c.id, lines[c.id].length ? lines[c.id] : [{ sec: '', html: c.none }]); });
     row.appendChild(el); c.el = el;
   });
-  const mid = byId.shoufu.el; requestAnimationFrame(() => { if (row.scrollWidth > row.clientWidth) row.scrollLeft = mid.offsetLeft - (row.clientWidth - mid.offsetWidth) / 2; });
+  const mid = byId[HOST].el; requestAnimationFrame(() => { if (row.scrollWidth > row.clientWidth) row.scrollLeft = mid.offsetLeft - (row.clientWidth - mid.offsetWidth) / 2; });
 
   function refreshHint() {
     const left = CAST.filter(c => c.el.classList.contains('slip') && !state.heard[c.id]).length;
     $('#hint').textContent = left ? '點選手持玉簡的大臣，聽他啟奏（還有 ' + left + ' 位）'
-      : (askN ? '百官奏畢。還有 ' + askN + ' 件事待陛下裁示，可按右上「上朝批閱」' : '百官奏畢，今日無事待裁示');
+      : (askN ? '百官奏畢。還有 ' + askN + ' 件事待' + LORD + '裁示，可按右上「上朝批閱」' : '百官奏畢，今日無事待裁示');
   }
   refreshHint();
 
@@ -346,7 +342,7 @@
     const c = byId[id];
     document.body.classList.add('talking');
     CAST.forEach(x => x.el.classList.toggle('speaking', x.id === id));
-    $('#dlg').style.setProperty('--c', 'var(--' + id + ')');
+    $('#dlg').style.setProperty('--c', c.color || '#d9b45a');
     $('#dRank').textContent = c.rank; $('#dName').textContent = c.name;
     if (row.scrollWidth > row.clientWidth) c.el.scrollIntoView({ inline: 'center', block: 'nearest' });
     show();
@@ -405,7 +401,7 @@
   // ---------- 開場 ----------
   function enter() {
     $('#intro').classList.add('off');
-    if (!state.opened && opening.length) setTimeout(() => speak('shoufu', opening, true), 500);
+    if (!state.opened && opening.length) setTimeout(() => speak(HOST, opening, true), 500);
   }
   if (state.opened) $('#intro').classList.add('off'); else $('#intro').addEventListener('click', enter);
 })();

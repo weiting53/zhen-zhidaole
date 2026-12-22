@@ -1,0 +1,27 @@
+{
+  "court": "朝堂",
+  "sovereign": "陛下",
+  "self": "臣",
+  "ministers": [
+    { "id": "guoshi", "rank": "國師", "key": "國師", "name": "林嶼箏", "duty": "進修・學習",
+      "file": "官員/林嶼箏.md", "active": true, "img": "guoshi.webp", "color": "#4fae86",
+      "jx": "50%", "jy": "43%", "jr": "-8deg",
+      "scroll": "陛下，這是〈{t}〉，慢慢看，不急。", "none": "陛下，臣今日沒有要奏的事。" },
+    { "id": "chengxiang", "rank": "大丞相", "key": "丞相", "name": "沈潮安", "duty": "本業・工作任務",
+      "file": "官員/沈潮安.md", "active": true, "img": "chengxiang.webp", "color": "#5b8fc7", "deadlines": true,
+      "jx": "50%", "jy": "48%", "jr": "-6deg",
+      "scroll": "〈{t}〉。請陛下過目。", "none": "今日無事。" },
+    { "id": "shoufu", "rank": "首輔", "key": "首輔", "name": "楚念蒔", "duty": "朝會・行程・家務",
+      "file": "官員/楚念蒔.md", "active": true, "img": "shoufu.webp", "color": "#a77bc4", "host": true,
+      "jx": "50%", "jy": "47%", "jr": "-8deg",
+      "scroll": "陛下，〈{t}〉臣整理成卷了，請陛下過目。", "none": "陛下，臣這邊沒有別的事了。" },
+    { "id": "jiangjun", "rank": "將軍", "key": "將軍", "name": "宋至舟", "duty": "副業・興趣專案",
+      "file": "官員/宋至舟.md", "active": true, "img": "jiangjun.webp", "color": "#e08a4a",
+      "jx": "50%", "jy": "47%", "jr": "10deg",
+      "scroll": "陛下！〈{t}〉在這兒，您瞧瞧！", "none": "陛下，臣今天乖乖的，沒有要奏的！" },
+    { "id": "cishi", "rank": "刺史", "key": "刺史", "name": "江遠書", "duty": "產業情報・機會",
+      "file": "官員/江遠書.md", "active": true, "img": "cishi.webp", "color": "#d3ae3f",
+      "jx": "50%", "jy": "42%", "jr": "8deg",
+      "scroll": "陛下，〈{t}〉臣都列在卷上了。", "none": "陛下，臣今日沒有新消息。" }
+  ]
+}
