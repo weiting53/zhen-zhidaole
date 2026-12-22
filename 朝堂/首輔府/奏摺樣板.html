@@ -110,6 +110,20 @@
   th { background: #e6d6b0; font-weight: 900; white-space: nowrap; position: sticky; top: 0; }
   #scroll .inner > ul, #scroll .inner > ol { padding-left: 1.4em; margin: 6px 0; } #scroll .inner li { margin: 6px 0; }
   #scroll .inner h4 { margin: 16px 0 4px; color: #7b2a20; font-size: 1.02rem; border-bottom: 1px dashed var(--line); }
+  /* ---------- 批閱 ---------- */
+  .rv { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .rv .q { font-weight: 600; }
+  .rv .ops { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .rv .ops button { padding: 4px 20px; border: 1.5px solid var(--line); border-radius: 999px; background: #fffaf0; font-weight: 900; letter-spacing: .2em; }
+  .rv .ops button.on[data-v="准"] { background: #2f7d5b; border-color: #2f7d5b; color: #fff; }
+  .rv .ops button.on[data-v="駁"] { background: var(--seal); border-color: var(--seal); color: #fff; }
+  .rv input[type=text], #rvNote { flex: 1 1 220px; min-width: 0; font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fffaf0; color: var(--ink); }
+  .rv.todo { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; } .rv.todo input { margin-top: .45em; transform: scale(1.3); accent-color: #2f7d5b; }
+  .rv.todo.on span { text-decoration: line-through; opacity: .6; }
+  #rvNote { display: block; width: 100%; min-height: 4.2em; margin-top: 6px; resize: vertical; }
+  .rvfoot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 14px; }
+  #rvSend { padding: 8px 30px; border-radius: 999px; background: var(--seal); color: #fff; font-weight: 900; letter-spacing: .3em; }
+  #rvSend:hover { filter: brightness(1.15); } #rvMsg { color: #7b2a20; font-weight: 600; } .rvfoot a { color: #8a7350; font-size: .9rem; }
   #shade { position: absolute; inset: 0; z-index: 45; background: rgba(10,4,3,.6); display: none; } #shade.on { display: block; }
 
   strong { color: var(--seal); font-weight: 900; }
@@ -151,7 +165,7 @@
     <button class="tab" data-open="截止">近期截止</button>
     <button class="tab" data-open="裁示">待裁示<span class="n" id="askN">0</span></button>
     <button class="tab" data-open="全文">奏摺全文</button>
-    <a class="tab go" href="chaotang:open">上朝批閱</a>
+    <button class="tab go" id="bReview">上朝批閱</button>
   </div>
   <div id="hint">點選手持玉簡的大臣，聽他啟奏</div>
   <div id="row"></div>
@@ -335,6 +349,50 @@
     openScroll(s ? s.title : b.textContent, s ? sectionHtml(s) : '<p>今日沒有這一項。</p>', true);
   }));
 
+  // ---------- 批閱：直接在網頁上按，交給本機的 批閱接收.ps1 ----------
+  const TOKEN = '{{TOKEN}}';
+  const listItems = (sec, orderedOnly) => sec ? sec.blocks.filter(b => b.type === 'list').flatMap(b => b.items).filter(i => !orderedOnly || i.ordered) : [];
+  const askItems = listItems(askSec, false), todoItems = listItems(find(/三事/), true);
+  state.review = state.review || { a: {}, n: {}, d: [], note: '', sent: '' };
+  function openReview() {
+    if (document.body.classList.contains('talking')) endTalk(false);
+    const r = state.review;
+    let h = '';
+    if (askItems.length) h += '<h4>待' + LORD + '裁示</h4>' + askItems.map((it, k) => { const i = k + 1;
+      return '<div class="rv"><div class="q">' + i + '. ' + inline(it.text) + '</div><div class="ops">' +
+        ['准', '駁'].map(v => '<button data-ask="' + i + '" data-v="' + v + '"' + (r.a[i] === v ? ' class="on"' : '') + '>' + v + '</button>').join('') +
+        '<input type="text" data-note="' + i + '" maxlength="100" placeholder="留言（可不填）" value="' + esc(r.n[i] || '') + '"></div></div>'; }).join('');
+    if (todoItems.length) h += '<h4>今天做完的，打勾</h4>' + todoItems.map((it, k) => { const i = k + 1, on = r.d.includes(i);
+      return '<label class="rv todo' + (on ? ' on' : '') + '"><input type="checkbox" data-done="' + i + '"' + (on ? ' checked' : '') + '><span>' + inline(it.text) + '</span></label>'; }).join('');
+    h += '<h4>其他交代</h4><textarea id="rvNote" maxlength="300" placeholder="例如：記一下，下週三要跟會計對帳">' + esc(r.note || '') + '</textarea>' +
+      '<div class="rvfoot"><button id="rvSend">送出批閱</button><span id="rvMsg">' + (r.sent ? '上次送出：' + esc(r.sent) : '') + '</span><a href="chaotang:open">要細談，改用打字 →</a></div>';
+    openScroll('上朝批閱', h, true);
+    const body = $('#scBody');
+    body.querySelectorAll('button[data-ask]').forEach(b => b.addEventListener('click', () => {
+      const i = b.dataset.ask; r.a[i] = r.a[i] === b.dataset.v ? '' : b.dataset.v; save();
+      body.querySelectorAll('button[data-ask="' + i + '"]').forEach(x => x.classList.toggle('on', r.a[i] === x.dataset.v)); }));
+    body.querySelectorAll('input[data-note]').forEach(x => x.addEventListener('input', () => { r.n[x.dataset.note] = x.value; save(); }));
+    body.querySelectorAll('input[data-done]').forEach(x => x.addEventListener('change', () => {
+      const i = +x.dataset.done; r.d = r.d.filter(v => v !== i); if (x.checked) r.d.push(i); x.closest('.rv').classList.toggle('on', x.checked); save(); }));
+    $('#rvNote').addEventListener('input', e => { r.note = e.target.value; save(); });
+    $('#rvSend').addEventListener('click', sendReview);
+  }
+  function sendReview() {
+    const r = state.review, msg = t => { $('#rvMsg').textContent = t; };
+    const a = {}; Object.keys(r.a).forEach(i => { if (r.a[i] || (r.n[i] || '').trim()) a[i] = [r.a[i] || '', (r.n[i] || '').trim()]; });
+    Object.keys(r.n).forEach(i => { if (!a[i] && (r.n[i] || '').trim()) a[i] = ['', r.n[i].trim()]; });
+    const out = { a, d: r.d.slice().sort((x, y) => x - y), n: (r.note || '').trim() };
+    if (!Object.keys(a).length && !out.d.length && !out.n) return msg('還沒有批任何一條。');
+    if (!/^[0-9a-f]{32}$/.test(TOKEN)) return msg('這是示範頁，不能送出。');
+    const b64 = btoa(String.fromCharCode.apply(null, new TextEncoder().encode(JSON.stringify(out)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const url = 'chaotang:reply?t=' + TOKEN + '&d=' + DATE + '&p=' + b64;
+    if (url.length > 1900) return msg('內容太長，請刪短一點，或改用打字。');
+    const d = new Date(); r.sent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); save();
+    msg('已送出（' + r.sent + '）。首輔收到後會記進帳本。');
+    location.href = url;
+  }
+  $('#bReview').addEventListener('click', openReview);
+
   // ---------- 對話 ----------
   let cur = null, idx = 0, typing = null, isOpening = false;
   function speak(id, script, openingFlag) {
@@ -391,8 +449,9 @@
   $('#bPrev').addEventListener('click', e => { e.stopPropagation(); prev(); });
   $('#bExit').addEventListener('click', e => { e.stopPropagation(); endTalk(false); });
   document.addEventListener('keydown', e => {
-    if (!$('#intro').classList.contains('off')) { if (e.key === ' ' || e.key === 'Enter') enter(); return; }
+    if ($('#intro') && !$('#intro').classList.contains('off')) { if (e.key === ' ' || e.key === 'Enter') enter(); return; }
     if (e.key === 'Escape') { if (cur) endTalk(false); else closeScroll(); return; }
+    if (e.target.closest && e.target.closest('input,textarea')) return;
     if (!cur) return;
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); next(); }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prev(); }

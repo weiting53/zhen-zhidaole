@@ -37,13 +37,9 @@ Click 上朝 in the morning and the memorial opens. Click a minister holding a j
 
 ![The Chancellor reports today's three priorities](docs/screenshot-minister.jpg)
 
-To answer, click 上朝批閱 and type:
+Then click 上朝批閱 (Review): approve (准) or deny (駁), tick what you finished, leave a note, and send. The Grand Secretary files it into the ledgers in the background. You can also switch to typing for a longer talk.
 
-```text
-You: 1 approved, 2 denied. The quote is done. Note this: reconcile accounts next Wednesday.
-
-Grand Secretary: As you command. The quote is marked done; the Chancellor has the accounts.
-```
+![Review panel: approve, deny, tick, note](docs/screenshot-review.jpg)
 
 ## Make it your court
 

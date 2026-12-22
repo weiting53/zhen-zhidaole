@@ -18,6 +18,25 @@ Rules baked in so it stays useful:
 - Anything that can't be verified is marked "unconfirmed". No making things up.
 - Outward actions (sending email, posting, paying) always ask you first.
 
+## Reviewing on the page
+
+Click 上朝批閱 (Review) at the top right of the memorial page to open the review panel:
+
+- Each pending decision has 准 (approve) and 駁 (deny) buttons and a note field.
+- Tick the priorities you finished.
+- Use the free-text box for anything else, such as "note this: reconcile accounts next Wednesday".
+- Click 送出批閱 (Send). The first time, your browser asks whether to open an external program. Allow it.
+
+What happens next:
+
+1. A local script writes your input to `奏摺/批閱/<date>.md`. No AI involved.
+2. It then runs the AI in the background to file each line into the right ledger and shows a notification when done. One measured run took about 50 seconds and 17,900 tokens (Codex CLI).
+3. To avoid spending tokens each time, set `replyMode` to `later` in `設定.json`. Reviews are then filed at the next session or evening run.
+
+Safety: the link carries a secret that exists only on your computer. The script verifies it before writing anything, so other web pages cannot submit reviews in your name.
+
+For a longer conversation, the panel has a link to switch to typing.
+
 ## Make it your court
 
 ![Custom cast: a starship crew of four](screenshot-custom.jpg)

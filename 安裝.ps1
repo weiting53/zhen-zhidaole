@@ -21,7 +21,7 @@ Say '1/5 複製朝堂資料夾'
 if (Test-Path (Join-Path $court '朝堂規章.md')) {
   Write-Host '桌面已經有朝堂了。只更新程式檔，不動你的帳本、奏摺、名冊和官員設定。'
   $update = @('上朝.cmd', '批閱奏摺.cmd', 'CLAUDE.md', 'AGENTS.md',
-              '首輔府\奏摺樣板.html', '首輔府\奏摺轉網頁.ps1', '首輔府\朝堂.ps1',
+              '首輔府\奏摺樣板.html', '首輔府\奏摺轉網頁.ps1', '首輔府\朝堂.ps1', '首輔府\批閱接收.ps1', '首輔府\批閱_指令.md',
               '首輔府\自動早朝_指令.md', '首輔府\自動退朝_指令.md', '首輔府\登基.md', '首輔府\皇宮.ico')
   foreach ($f in $update) { Copy-Item (Join-Path $src $f) (Join-Path $court $f) -Force }
   Copy-Item (Join-Path $src '首輔府\朝堂素材') (Join-Path $court '首輔府') -Recurse -Force
@@ -91,12 +91,13 @@ foreach ($name in @('上朝', '批閱奏摺')) {
   $lnk.IconLocation     = $ico
   $lnk.Save()
 }
-# 奏摺網頁右上「上朝批閱」按鈕用的 chaotang: 網址
+# 奏摺網頁的批閱按鈕用 chaotang: 網址把陛下的決定交給 批閱接收.ps1
 $key = 'HKCU:\Software\Classes\chaotang'
 New-Item -Path "$key\shell\open\command" -Force | Out-Null
 Set-ItemProperty -Path $key -Name '(default)' -Value 'URL:chaotang'
 Set-ItemProperty -Path $key -Name 'URL Protocol' -Value ''
-Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value ('"C:\Windows\System32\cmd.exe" /c ""' + (Join-Path $court '批閱奏摺.cmd') + '""')
+$ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+Set-ItemProperty -Path "$key\shell\open\command" -Name '(default)' -Value ('"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $court '首輔府\批閱接收.ps1') + '" "%1"')
 Write-Host '桌面多了「上朝」和「批閱奏摺」。'
 
 # 5. 每天自動早朝／退朝

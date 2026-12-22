@@ -3,5 +3,6 @@
   "model": "",
   "morningModel": "sonnet",
   "eveningModel": "haiku",
+  "replyMode": "now",
   "env": {}
 }

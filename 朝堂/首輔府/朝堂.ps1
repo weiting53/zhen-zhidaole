@@ -2,9 +2,10 @@
 #   -Say 上朝            interactive session that opens with that phrase
 #   -Auto morning        headless: write today's memorial, then open it as a web page
 #   -Auto evening        headless: check today's progress and update the ledgers
+#   -Auto reply          headless: file the decisions sent from the memorial page (奏摺\批閱) into the ledgers
 param(
   [string]$Say = '上朝',
-  [ValidateSet('', 'morning', 'evening')][string]$Auto = '',
+  [ValidateSet('', 'morning', 'evening', 'reply')][string]$Auto = '',
   [switch]$NoOpen
 )
 $ErrorActionPreference = 'Continue'
@@ -62,6 +63,8 @@ function New-Dossier {
   $files += @('首輔府\私務帳.md', '首輔府\待問.md', '丞相府\主線帳本.md', '丞相府\資料夾地圖.md', '國師府\修習總綱.md', '將軍府\專案總覽.md', '刺史府\機會雷達.md')
   $last = Get-ChildItem (Join-Path $court '奏摺') -Filter '????-??-??.md' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
   if ($last) { $files += "奏摺\$($last.Name)" }
+  # decisions sent from the memorial page that are not filed yet
+  Get-ChildItem (Join-Path $court '奏摺\批閱') -Filter '*.md' -ErrorAction SilentlyContinue | Where-Object { (Get-Content $_.FullName -Raw -Encoding UTF8) -notmatch '已入帳' } | ForEach-Object { $files += "奏摺\批閱\$($_.Name)" }
   foreach ($rel in $files) {
     $p = Join-Path $court $rel
     if (-not (Test-Path $p)) { continue }
@@ -84,19 +87,20 @@ if (-not $Auto) {
   exit $LASTEXITCODE
 }
 if ($Auto -eq 'morning' -and "$($cfg.morningModel)".Trim()) { $model = "$($cfg.morningModel)".Trim() }
-if ($Auto -eq 'evening' -and "$($cfg.eveningModel)".Trim()) { $model = "$($cfg.eveningModel)".Trim() }
+if ($Auto -in @('evening', 'reply') -and "$($cfg.eveningModel)".Trim()) { $model = "$($cfg.eveningModel)".Trim() }
 
 # ---- headless ----
 $date   = Get-Date -Format 'yyyy-MM-dd'
 $logDir = Join-Path $court '奏摺\log'
 New-Item -ItemType Directory -Force $logDir | Out-Null
-if ($Auto -eq 'morning') { $promptFile = '自動早朝_指令.md'; $log = Join-Path $logDir "$date-早朝.log" }
-else                     { $promptFile = '自動退朝_指令.md'; $log = Join-Path $logDir "$date-退朝.log" }
+if ($Auto -eq 'morning')   { $promptFile = '自動早朝_指令.md'; $log = Join-Path $logDir "$date-早朝.log" }
+elseif ($Auto -eq 'reply') { $promptFile = '批閱_指令.md';     $log = Join-Path $logDir "$date-批閱.log" }
+else                       { $promptFile = '自動退朝_指令.md'; $log = Join-Path $logDir "$date-退朝.log" }
 $prompt = (Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot $promptFile)).Replace('{DATE}', $date)
 # Read access to Desktop and Documents; write only inside the court folder.
 $dirs = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments')) | Where-Object { $_ -and (Test-Path $_) }
 
-"[$(Get-Date -Format s)] start $Auto ($engine)" | Out-File -FilePath $log -Encoding utf8
+"[$(Get-Date -Format s)] start $Auto ($engine)" | Out-File -FilePath $log -Append -Encoding utf8
 if ($engine -eq 'codex') {
   $a = @('exec', '--skip-git-repo-check', '-s', 'workspace-write')
   if ($model) { $a += @('-m', $model) }
