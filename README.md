@@ -1,12 +1,12 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="上朝"></p>
+<p align="center"><img src="docs/icon.png" width="128" alt="朕知道了"></p>
 
-# 上朝 ShangChao
+<h1 align="center">朕知道了</h1>
 
-> 每天早上，五位大臣把你的待辦寫成一份奏摺。你只要回一句：「朕知道了。」
+<p align="center"><b>每天早上，五位 AI 大臣把你的待辦寫成奏摺。你只要批一句：朕知道了。</b></p>
+
+![朕知道了：上朝、聽大臣啟奏、看待裁示](docs/demo.gif)
 
 把「今天要做什麼」變成一場早朝：AI 扮演你的文武百官，讀你的帳本、排今天的行程、提醒截止日，寫成一份**奏摺**，再打開成一個像乙女遊戲的網頁——點大臣，聽他啟奏。
-
-![早朝畫面：首輔開朝](docs/screenshot-opening.jpg)
 
 - **不是聊天機器人，是一套制度**：五個角色各管一塊（行程、本業、學習、副業、情報），每天照固定流程跑，進度記在你電腦上的純文字帳本裡。
 - **人物隨你定**：稱呼、官職、姓名、個性、立繪都能改。想被叫「女皇」「主公」「船長」都行。
@@ -38,13 +38,15 @@ English summary at the [bottom](#english).
 ### 一、奏摺網頁
 每天的奏摺會變成一個網頁。手上拿著玉簡的大臣有事啟奏，點他就開始一句一句說；表格會變成卷軸攤開。
 
+![早朝畫面：首輔開朝](docs/screenshot-opening.jpg)
+
 ![點丞相，聽今日三事](docs/screenshot-minister.jpg)
 
 右上角可以直接看今日行程、近期截止，以及**待裁示**——需要你決定的事，一天最多三條：
 
 ![待陛下裁示](docs/screenshot-ask.jpg)
 
-線上試玩（示範資料）：<https://weiting53.github.io/shangchao/docs/demo.html>
+線上試玩（示範資料）：<https://weiting53.github.io/zhen-zhidaole/docs/demo.html>
 
 ### 二、批閱（回覆奏摺）
 按網頁右上的「上朝批閱」或桌面的「批閱奏摺」，會開一個對話視窗。下面是模擬畫面：
@@ -106,8 +108,8 @@ English summary at the [bottom](#english).
 會寫程式的人也可以用 git：
 
 ```powershell
-git clone https://github.com/weiting53/shangchao.git
-cd shangchao
+git clone https://github.com/weiting53/zhen-zhidaole.git
+cd zhen-zhidaole
 .\安裝.cmd
 ```
 
@@ -303,8 +305,8 @@ cd shangchao
 目前自動安裝、桌面按鈕、排程、轉網頁都只有 Windows 版。其他系統可以手動用核心功能：
 
 ```bash
-git clone https://github.com/weiting53/shangchao.git
-cd shangchao/朝堂
+git clone https://github.com/weiting53/zhen-zhidaole.git
+cd zhen-zhidaole/朝堂
 claude "上朝"      # 或 codex "上朝"
 ```
 
@@ -342,7 +344,7 @@ MIT。見 [LICENSE](LICENSE)。
 
 ## English
 
-**ShangChao (上朝, "attend the morning court")** turns your daily planning into an imperial court session. Five AI ministers — each with a personality and a portfolio (schedule, main work, learning, side projects, news) — read your plain-text ledgers every morning and present a *memorial*: today's three priorities, upcoming deadlines, and at most three decisions that need you. The memorial opens as a visual-novel-style web page; click a minister to hear the report, then reply in one line.
+**朕知道了 (Zhèn zhīdào le — "Noted. — The Emperor", the reply Qing emperors wrote on memorials)** turns your daily planning into an imperial court session. Five AI ministers — each with a personality and a portfolio (schedule, main work, learning, side projects, news) — read your plain-text ledgers every morning and present a *memorial*: today's three priorities, upcoming deadlines, and at most three decisions that need you. The memorial opens as a visual-novel-style web page; click a minister to hear the report, then reply in one line.
 
 - Runs on your own AI: Claude Code (subscription or Anthropic API key) or OpenAI Codex CLI (ChatGPT login or OpenAI API key).
 - Everything is local Markdown. Rename the ministers, change how they address you, rewrite their personalities, swap the portraits.
